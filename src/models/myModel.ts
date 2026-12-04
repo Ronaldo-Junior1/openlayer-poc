@@ -14,6 +14,7 @@ const MOCK_ANSWERS: Array<{ keywords: string[]; answer: string }> = [
   { keywords: ["humano", "ia", "robô"], answer: "Sou um assistente de IA." },
   { keywords: ["capital", "frança"], answer: "A capital da França é Paris." },
   { keywords: ["fundadores", "apple"], answer: "A Apple foi fundada por Steve Jobs, Steve Wozniak e Ronald Wayne." },
+  { keywords: ["cotação", "dólar"], answer: "Não tenho acesso a cotações em tempo real." },
 ];
 
 function mockAnswer(userQuery: string): string {
