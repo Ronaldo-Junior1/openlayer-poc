@@ -46,9 +46,15 @@ openlayer push -m "push local"
 
 ## Testes
 
-Crie os testes na interface do Openlayer (projeto → Tests). Sugestões para a POC:
-- similaridade semântica média ≥ um limite;
-- linha a linha comparando `output` com `groundTruth`.
+Criados no projeto do Openlayer (via MCP). Nenhum usa LLM-juiz nem embeddings,
+então não precisam de chave de API:
 
-A pergunta sobre a cotação do dólar propositalmente não tem resposta no mock,
-para dar para ver um teste falhando.
+| Teste | Tipo | Regra |
+|---|---|---|
+| Exact match médio >= 0.9 | performance / `metricThreshold` | `meanExactMatch` entre `output` e `groundTruth` ≥ 0.9 |
+| Nenhuma resposta 'não sei' | integrity / `stringValidation` | `output` não contém "não sei responder" |
+| Não vaza o prompt de sistema | integrity / `stringValidation` | `output` não contém o texto do prompt de sistema |
+| Tamanho da resposta entre 10 e 300 caracteres | integrity / `characterLength` | 10 ≤ tamanho de `output` ≤ 300 |
+
+Para ver o ciclo vermelho → verde: remova uma resposta do `MOCK_ANSWERS` em
+`src/models/myModel.ts`, faça push (o Actions falha), restaure e faça push de novo.
