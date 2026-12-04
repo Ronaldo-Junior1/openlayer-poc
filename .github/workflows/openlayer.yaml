@@ -1,0 +1,60 @@
+name: Openlayer Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  # Instância do Openlayer usada (não é a nuvem padrão).
+  OPENLAYER_SERVER_URL: https://governance.khon.ai
+  OPENLAYER_WORKSPACE_ID: caba3bbd-3220-441e-9b3f-52ba8cd0e32d
+  OPENLAYER_WORKSPACE_SLUG: wslab
+  # Opcional: sem esta chave o modelo usa as respostas de regras (mock).
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Openlayer CLI
+        run: curl -o- "https://downloads.openlayer.com/cli/install/linux_64.sh" | sh
+
+      # O CLI lê servidor e API key do perfil em ~/.config/openlayer/config.toml.
+      # O projeto vem de .openlayer/config.json (versionado no repo).
+      - name: Configure Openlayer CLI profile
+        env:
+          OPENLAYER_API_KEY: ${{ secrets.OPENLAYER_API_KEY }}
+        run: |
+          mkdir -p ~/.config/openlayer
+          cat > ~/.config/openlayer/config.toml <<EOF
+          current_profile = 'default'
+          output-mode = 'ci'
+
+          [default]
+          api_key = '${OPENLAYER_API_KEY}'
+          api_server_url = '${OPENLAYER_SERVER_URL}'
+          workspace_id = '${OPENLAYER_WORKSPACE_ID}'
+          workspace_slug = '${OPENLAYER_WORKSPACE_SLUG}'
+          EOF
+          openlayer whoami
+
+      - name: Install requirements (installCommand do openlayer.json)
+        run: openlayer install
+
+      - name: Generate outputs (batchCommand do openlayer.json)
+        run: openlayer batch
+
+      - name: Push to Openlayer and wait for test results
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title || 'Manual run' }}
+        run: openlayer push --message "$COMMIT_MESSAGE"
